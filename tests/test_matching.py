@@ -37,7 +37,7 @@ def test_sku_only_at_competitor_is_ignored():
 
     matched, _ = matching_products(own, {"c1": comp})
 
-    assert [m.sku for m in matched] == ["A-1"]
+    assert [product.sku for product in matched] == ["A-1"]
 
 
 def test_prices_from_two_competitors_are_merged():

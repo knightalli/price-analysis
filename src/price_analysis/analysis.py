@@ -13,7 +13,10 @@ def analyze_product(matched: MatchedProduct, rules: PricingRules) -> AnalysedPro
     med = statistics.median(prices)
 
     threshold_price = matched.own_price * (1 - rules.dumping_threshold)
-    share_below = sum(p < threshold_price for p in matched.competitor_prices.values()) / len(matched.competitor_prices)
+    share_below = sum(
+        price < threshold_price
+        for price in matched.competitor_prices.values()
+    ) / len(matched.competitor_prices)
 
     if share_below > rules.market_down_share and len(matched.competitor_prices) > 1:
         status = "market_down"

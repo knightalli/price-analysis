@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Анализ цен</title>
+<style>
+  body { font-family: sans-serif; max-width: 1100px; margin: 2rem auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+  th { background: #eee; }
+  .dumping { color: #c00; font-weight: bold; }
+  .market_down { color: #a60; }
+  .market_up { color: #080; }
+  #warnings { color: #a60; }
+</style>
+</head>
+<body>
+<h1>Сервис анализа цен</h1>
+<form id="f">
+  <p>Наш прайс: <input type="file" name="own" required></p>
+  <p>Прайсы конкурентов:
+     <input type="file" name="competitors" multiple required></p>
+  <button type="submit">Анализировать</button>
+</form>
+<p id="msg"></p>
+<div id="warnings"></div>
+<table id="result" hidden>
+  <thead><tr>
+    <th>SKU</th><th>Название</th><th>Наша цена</th><th>Min конкурент</th>
+    <th>Медиана</th><th>Статус</th><th>Рекомендация</th><th>Причина</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+<p>
+  <button id="csvBtn" hidden>Скачать CSV</button>
+  <button id="xlsxBtn" hidden>Скачать Excel</button>
+</p>
+<script>
+let lastFiles = null;
+
+const cols = ["sku", "name", "own_price", "min_competitor_price",
+              "median_competitor_price", "status", "recommended_price", "reason"];
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  lastFiles = fd;
+  const resp = await fetch("/analyze", { method: "POST", body: fd });
+  const data = await resp.json();
+  const msg = document.getElementById("msg");
+  if (!resp.ok) { msg.textContent = data.detail || "Ошибка " + resp.status; return; }
+  msg.textContent = "Совпало: " + data.summary.matched +
+    ", без пары: " + data.unmatched.length +
+    ", за " + data.summary.duration_ms + " мс";
+  document.getElementById("warnings").innerHTML =
+    data.warnings.map(w => "<p>" + w + "</p>").join("");
+  const tbody = document.querySelector("#result tbody");
+  tbody.innerHTML = data.products.map(p =>
+    "<tr><td>" + cols.map(c =>
+      c === "status" ? `<span class="${p.status}">${p[c]}</span>` : p[c]
+    ).join("</td><td>") + "</td></tr>"
+  ).join("");
+  result.hidden = csvBtn.hidden = xlsxBtn.hidden = false;
+});
+
+document.getElementById("csvBtn").onclick = () => {
+  const rows = [
+    [...document.querySelectorAll("#result thead th")].map(th => th.textContent),
+    ...[...document.querySelectorAll("#result tbody tr")]
+      .map(tr => [...tr.cells].map(td => td.textContent))];
+  const text = "﻿" + rows.map(r => r.join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = "report.csv";
+  a.click();
+};
+
+document.getElementById("xlsxBtn").onclick = async () => {
+  const resp = await fetch("/analyze/report", { method: "POST", body: lastFiles });
+  const blob = await resp.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "report.xlsx";
+  a.click();
+};
+</script>
+</body>
+</html>

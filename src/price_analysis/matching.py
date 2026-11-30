@@ -30,5 +30,6 @@ if __name__ == "__main__":
         {"a": load_price_list("../../data/competitor_a.csv"),
          "b": load_price_list("../../data/competitor_b.xlsx")},
     )
-    for m in matched: print(m.sku, m.own_price, m.competitor_prices)
+    for product in matched:
+        print(product.sku, product.own_price, product.competitor_prices)
     print("Без пары:", unmatched)
