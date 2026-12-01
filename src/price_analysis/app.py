@@ -12,13 +12,14 @@ from price_analysis.matching import matching_products
 from price_analysis.models import AnalysedProduct
 from price_analysis.report import ReportBuilder
 from price_analysis.rules import PricingRules
+from price_analysis.stats import comparisons_frame, competitor_summary
 
 
 def run_analysis(
         own: UploadFile,
         competitors: list[UploadFile],
         rules: PricingRules | None = None,
-) -> tuple[list[AnalysedProduct], set[str], list[str]]:
+) -> tuple[list[AnalysedProduct], set[str], list[str], pd.DataFrame]:
     """Общий пайплайн"""
     rules = rules or PricingRules()
 
@@ -39,7 +40,7 @@ def run_analysis(
         for comp_result in comp_results.values()
         for warning in comp_result.warnings
     ]
-    return analyze(matched, rules), unmatched, warnings
+    return analyze(matched, rules), unmatched, warnings, comparisons_frame(matched)
 
 
 def create_app() -> FastAPI:
@@ -67,7 +68,7 @@ def create_app() -> FastAPI:
             competitors: Annotated[list[UploadFile], File()],
     ):
         """Скачивания excel-файла с отчетом"""
-        products, unmatched, warnings = run_analysis(own, competitors)
+        products, unmatched, warnings, frame = run_analysis(own, competitors)
         buf = io.BytesIO()
         pd.DataFrame([p.model_dump() for p in products]).to_excel(buf, index=False)
         buf.seek(0)
@@ -90,13 +91,14 @@ def create_app() -> FastAPI:
     ):
         """Метод вызова анализа цен и вывод отчета"""
         rules = PricingRules.model_validate_json(rules_json)
-        products, unmatched, warnings = run_analysis(own, competitors, rules)
+        products, unmatched, warnings, frame = run_analysis(own, competitors, rules)
 
         with ReportBuilder() as rb:
             rb.report["products"] = [
                 product.model_dump() for product in products]
             rb.report["unmatched"] = sorted(unmatched)
             rb.report["warnings"] = warnings
+            rb.report["competitors"] = competitor_summary(frame, rules)
             report = rb.report
 
         return report

@@ -37,24 +37,29 @@ def analyze_product(matched: MatchedProduct, rules: PricingRules) -> AnalysedPro
 
     recommended = max(raw, floor)
 
-    if recommended > matched.own_price:
-        if matched.cost is not None and floor > matched.own_price:
-            reason = "Цена ниже минимальной маржи, надо увеличить цену"
-        else:
-            reason = "Рынок поднялся, надо увеличить цену"
-    elif recommended < matched.own_price:
-        if raw < floor:
-            reason = "Цена конкурента ниже допустимого минимума"
-        else:
-            reason = "Рынок упал, надо уменьшить цену"
-    else:
+    if matched.cost is not None and floor > matched.own_price:
+        reason = "Цена ниже минимальной маржи, надо увеличить цену"
+    elif raw < floor:
+        reason = "Цена конкурента ниже допустимого минимума"
+    elif recommended != matched.own_price and abs(recommended - matched.own_price) < matched.own_price * rules.undercut_step:
         reason = "Цена адекватна, предложено небольшое изменение"
+    elif status == "dumping":
+        reason = "Обнаружен демпинг"
+    elif status == "market_down":
+        reason = "Рынок упал, надо уменьшить цену"
+    elif status == "market_up":
+        reason = "Рынок поднялся, надо увеличить цену"
+    elif recommended != matched.own_price:
+        reason = "Цена адекватна, предложено небольшое изменение"
+    else:
+        reason = "Цена адекватна, изменений не требуется"
 
 
     return AnalysedProduct(
         sku = matched.sku,
         name = matched.name,
         own_price = matched.own_price,
+        cost = matched.cost,
         min_competitor_price = min_comp,
         median_competitor_price = med,
         gap_pct = round(gap, 4),

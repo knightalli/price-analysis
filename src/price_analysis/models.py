@@ -26,6 +26,7 @@ class AnalysedProduct(BaseModel):
     sku: str
     name: str
     own_price: float
+    cost: float | None = Field(default=None, gt=0)
     min_competitor_price: float
     median_competitor_price: float
     gap_pct: float

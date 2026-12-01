@@ -24,10 +24,11 @@
 </form>
 <p id="msg"></p>
 <div id="warnings"></div>
+<div id="competitors"></div>
 <table id="result" hidden>
   <thead><tr>
-    <th>SKU</th><th>Название</th><th>Наша цена</th><th>Min конкурент</th>
-    <th>Медиана</th><th>Статус</th><th>Рекомендация</th><th>Причина</th>
+    <th>SKU</th><th>Название</th><th>Наша цена</th><th>Себестоимость</th>
+    <th>Min конкурент</th><th>Медиана</th><th>Статус</th><th>Рекомендация</th><th>Причина</th>
   </tr></thead>
   <tbody></tbody>
 </table>
@@ -38,7 +39,7 @@
 <script>
 let lastFiles = null;
 
-const cols = ["sku", "name", "own_price", "min_competitor_price",
+const cols = ["sku", "name", "own_price", "cost", "min_competitor_price",
               "median_competitor_price", "status", "recommended_price", "reason"];
 
 document.getElementById("f").addEventListener("submit", async (e) => {
@@ -54,10 +55,21 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     ", за " + data.summary.duration_ms + " мс";
   document.getElementById("warnings").innerHTML =
     data.warnings.map(w => "<p>" + w + "</p>").join("");
+  document.getElementById("competitors").innerHTML =
+    "<h2>По конкурентам</h2>" +
+    "<table><thead><tr><th>Конкурент</th><th>Товаров</th>" +
+    "<th>Дешевле нас</th><th>Средний разрыв</th><th>Демпинг</th></tr></thead><tbody>" +
+    Object.entries(data.competitors).map(([name, s]) =>
+      `<tr><td>${name}</td><td>${s.products}</td>` +
+      `<td>${Math.round(s.cheaper_share * 100)}%</td>` +
+      `<td>${Math.round(s.avg_gap_pct * 1000) / 10}%</td>` +
+      `<td>${s.dumping_count}</td></tr>`
+    ).join("") + "</tbody></table>";
   const tbody = document.querySelector("#result tbody");
   tbody.innerHTML = data.products.map(p =>
     "<tr><td>" + cols.map(c =>
-      c === "status" ? `<span class="${p.status}">${p[c]}</span>` : p[c]
+      c === "status" ? `<span class="${p.status}">${p[c]}</span>`
+                     : (p[c] ?? "—")
     ).join("</td><td>") + "</td></tr>"
   ).join("");
   result.hidden = csvBtn.hidden = xlsxBtn.hidden = false;
