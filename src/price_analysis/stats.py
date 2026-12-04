@@ -29,7 +29,7 @@ def competitor_summary(
 
     summary = {}
     for competitor, group in frame.groupby("competitor"):
-        summary[competitor] = {
+        summary[str(competitor)] = {
             "products": len(group),
             "cheaper_share": round(group["cheaper"].mean(), 3),
             "avg_gap_pct": round(group["gap_pct"].mean(), 4),

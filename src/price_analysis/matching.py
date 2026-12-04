@@ -1,5 +1,5 @@
 from price_analysis.models import LoadResult, MatchedProduct
-from price_analysis.loaders import load_price_list
+from price_analysis.loaders import load_price_list_path
 
 
 def matching_products(own: LoadResult, competitors: dict[str, LoadResult]) -> tuple[list[MatchedProduct], set[str]]:
@@ -26,9 +26,9 @@ def matching_products(own: LoadResult, competitors: dict[str, LoadResult]) -> tu
 
 if __name__ == "__main__":
     matched, unmatched = matching_products(
-        load_price_list("../../data/shop.csv"),
-        {"a": load_price_list("../../data/competitor_a.csv"),
-         "b": load_price_list("../../data/competitor_b.xlsx")},
+        load_price_list_path("../../data/shop.csv"),
+        {"a": load_price_list_path("../../data/competitor_a.csv"),
+         "b": load_price_list_path("../../data/competitor_b.xlsx")},
     )
     for product in matched:
         print(product.sku, product.own_price, product.competitor_prices)

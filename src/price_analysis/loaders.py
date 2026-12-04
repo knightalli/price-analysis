@@ -2,12 +2,15 @@ import io
 import csv
 import pandas as pd
 
+from collections.abc import Iterator
 from pathlib import Path
+from typing import BinaryIO
+
 from price_analysis.models import LoadResult, PriceRecord
 from price_analysis.exceptions import PriceLoadError, MissingColumnError
 
 
-def read_records(fileobj, filename: str):
+def read_records(fileobj: BinaryIO, filename: str) -> Iterator[PriceRecord]:
     """Получает файл и построчно читает его"""
     suffix = Path(filename).suffix.lower()
     if suffix == ".csv":
@@ -30,10 +33,10 @@ def read_records(fileobj, filename: str):
         missing = {"sku", "name", "price"} - set(frame.columns)
         if missing:
             raise MissingColumnError(filename, missing)
-        for lineno, row in enumerate(frame.itertuples(index = False), start = 2):
+        for lineno, excel_row in enumerate(frame.itertuples(index = False), start = 2):
             try:
-                record = PriceRecord(sku=row.sku, name=row.name,
-                                     price=float(row.price), source=filename)
+                record = PriceRecord(sku=str(excel_row.sku), name=str(excel_row.name),
+                                     price=float(str(excel_row.price)), source=filename)
             except ValueError as exc:
                 raise PriceLoadError(filename, f"неправильный формат: {exc}", lineno)
             yield record
@@ -41,7 +44,7 @@ def read_records(fileobj, filename: str):
         raise PriceLoadError(filename, f"Неподдерживаемый формат файла")
 
 
-def load_price_list(fileobj, filename: str) -> LoadResult:
+def load_price_list(fileobj: BinaryIO, filename: str) -> LoadResult:
     """Принимает файл и возвращает записи и предупреждения о повторении"""
     records, warnings, seen = {}, [], set()
     for record in read_records(fileobj, filename):

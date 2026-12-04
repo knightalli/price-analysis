@@ -43,7 +43,7 @@ def test_broken_competitor_is_warning_not_error():
         ("competitors", ("a.csv", COMP.encode(), "text/csv")),
     ])
     assert response.status_code == 200
-    assert response.json()["warnings"]          # warning про bad.csv
+    assert response.json()["warnings"]
     assert len(response.json()["products"]) == 1
 
 
@@ -54,3 +54,11 @@ def test_unmatched_sku_listed():
         ("competitors", ("a.csv", COMP.encode(), "text/csv")),
     ])
     assert response.json()["unmatched"] == ["A-9"]
+
+
+def test_bad_rules_json_is_422():
+    response = client.post("/analyze", files=[
+        ("own", ("shop.csv", SHOP.encode(), "text/csv")),
+        ("competitors", ("a.csv", COMP.encode(), "text/csv")),
+    ], data={"rules_json": "не json"})
+    assert response.status_code == 422

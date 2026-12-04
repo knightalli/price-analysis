@@ -1,12 +1,16 @@
+from __future__ import annotations
+
 import time
 from datetime import datetime, timezone
+from types import TracebackType
+from typing import Any, Literal
 
 
 class ReportBuilder:
     """Формирует отчет"""
 
-    def __init__(self):
-        self.report = {
+    def __init__(self) -> None:
+        self.report: dict[str, Any] = {
             "generated_at": None,
             "status": "ok",
             "products": [],
@@ -14,14 +18,19 @@ class ReportBuilder:
             "warnings": [],
             "summary": {},
         }
-        self._t0 = None
+        self._t0 = 0.0
 
-    def __enter__(self):
+    def __enter__(self) -> ReportBuilder:
         self.report["generated_at"] = datetime.now(timezone.utc).isoformat()
         self._t0 = time.monotonic()
         return self
 
-    def __exit__(self, exc_type, exc, tb):
+    def __exit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc: BaseException | None,
+            tb: TracebackType | None,
+    ) -> Literal[False]:
         self.report["summary"] = {
             "matched": len(self.report["products"]),
             "dumping": sum(1 for product in self.report["products"]
